@@ -1,0 +1,14 @@
+# Build artifacts
+*.deb
+*.pkg.tar.zst
+*.pkg.tar.xz
+*.tar.xz
+*.tar.gz
+*.tar.zst
+
+# makepkg build directories
+pkg/
+src/
+
+# PKGBUILD backups
+*.backup

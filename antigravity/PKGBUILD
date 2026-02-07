@@ -1,0 +1,77 @@
+# Maintainer: Your Name <your.email@example.com>
+# Google Antigravity - Official .deb repackaged for Arch Linux
+
+pkgname=google-antigravity-bin
+pkgver=1.15.8
+pkgrel=1
+pkgdesc="Google Antigravity IDE - An agentic development platform from Google"
+arch=('x86_64')
+url="https://antigravity.google/"
+license=('custom')
+provides=('antigravity' 'google-antigravity')
+conflicts=('antigravity' 'google-antigravity')
+depends=(
+    'alsa-lib'
+    'dbus'
+    'gnupg'
+    'libnotify'
+    'libsecret'
+    'libxkbfile'
+    'libxss'
+    'nss'
+    'gtk3'
+    'xdg-utils'
+    'ripgrep'
+    'fd'
+)
+makedepends=('tar' 'sed' 'desktop-file-utils')
+options=('!strip')
+
+# Note: Update these URLs when new versions are released
+# Check https://antigravity.google/ for latest version
+source=(
+    "https://us-central1-apt.pkg.dev/projects/antigravity-auto-updater-dev/pool/antigravity-debian/antigravity_${pkgver}-1769233008_amd64_7d1cef02620eccedced833093ea2a457.deb"
+)
+
+# SHA256 checksum - verify with: sha256sum antigravity_*.deb
+sha256sums=('ed945d62dffe5a1a58fcf03a3f9f6967e20970c1ee431bba5ac617fa5f5cf6ed')
+
+build() {
+    # Extract the .deb package
+    tar -xf "data.tar.xz"
+
+    # Move appdata to metainfo directory (Arch Linux convention)
+    mkdir -p usr/share/metainfo
+    if [ -d usr/share/appdata ]; then
+        shopt -s dotglob nullglob
+        mv usr/share/appdata/* usr/share/metainfo/ || true
+        shopt -u dotglob nullglob
+        rmdir usr/share/appdata 2>/dev/null || true
+    fi
+
+    # Set proper permissions for chrome-sandbox
+    chmod 4755 usr/share/antigravity/chrome-sandbox
+
+    # Create launcher script
+    cat > antigravity.sh << 'EOF'
+#!/bin/bash
+exec /usr/share/antigravity/antigravity "$@"
+EOF
+}
+
+package() {
+    # Install all files
+    cp -r --reflink=auto usr "${pkgdir}/usr"
+
+    # Install launcher script
+    install -Dm755 antigravity.sh "${pkgdir}/usr/bin/antigravity"
+
+    # Create symlink for alternative name
+    ln -s /usr/bin/antigravity "${pkgdir}/usr/bin/google-antigravity"
+
+    # Install license if available
+    if [ -f usr/share/doc/antigravity/copyright ]; then
+        install -Dm644 usr/share/doc/antigravity/copyright \
+            "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+    fi
+}
